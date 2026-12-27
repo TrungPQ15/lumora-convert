@@ -47,7 +47,9 @@ that the app built with `cargo tauri build --debug --no-bundle` shows its window
    the release candidate built by `staging-cd` on each system, then open one from
    `staging` into `main`. Use merge commits for these two, so the branches share
    history.
-4. After a release, merge `main` back into `develop` if they differ.
+4. A new version stays a draft until the installers for every system are attached.
+   If one fails, rerun the failed jobs of `main-release`; the last job publishes it.
+5. After a release, merge `main` back into `develop` if they differ.
 
 | Workflow           | Runs on                                    | Does                                                             |
 | ------------------ | ------------------------------------------ | ---------------------------------------------------------------- |
@@ -55,7 +57,7 @@ that the app built with `cargo tauri build --debug --no-bundle` shows its window
 | `develop-ci.yml`   | pull requests into and pushes to `develop` | `checks.yml`: format, clippy, offline check, start-up test, secret scan, tests |
 | `main-pr-ci.yml`   | pull requests into `staging` and `main`    | The same checks, as the release gate                             |
 | `staging-cd.yml`   | pushes to `staging`                        | Builds release-candidate installers for every system             |
-| `main-release.yml` | pushes to `main`                           | Creates `vX.Y.Z` with semantic-release and attaches installers   |
+| `main-release.yml` | pushes to `main`                           | Prepares `vX.Y.Z` as a draft with semantic-release, attaches the installers, then publishes it to `production` |
 
 ## Pull requests
 
