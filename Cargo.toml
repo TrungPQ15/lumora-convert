@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/convert-types", "crates/convert-core", "ui", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/TrungPQ15/lumora-convert"
+authors = ["Pham Quoc Trung"]
+
+[workspace.dependencies]
+convert-core = { path = "crates/convert-core" }
+convert-types = { path = "crates/convert-types" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+# A damaged file must fail alone: the engine catches a panic in one conversion,
+# so release builds keep unwinding instead of aborting the whole app.
+[profile.release]
+lto = "thin"
+opt-level = "s"
+strip = true
+
+[profile.dev]
+debug = "line-tables-only"
+
+# Rendering and layout are far too slow without optimisation.
+[profile.dev.package."*"]
+opt-level = 1
+debug = false

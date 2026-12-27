@@ -1,0 +1,29 @@
+[package]
+name = "lumora-convert-app"
+description = "Lumora Convert desktop app: turn many files into one format, entirely on your computer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+name = "lumora_convert_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+convert-core.workspace = true
+convert-types.workspace = true
+serde.workspace = true
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2.7.3"
+tokio = { version = "1.54.2", features = ["sync"] }
+
+[dev-dependencies]
+serde_json.workspace = true

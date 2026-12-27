@@ -1,0 +1,72 @@
+name: main-release
+
+# Pushes to main (a merged pull request from staging): semantic-release reads the Conventional Commits
+# since the last tag and creates the next version vX.Y.Z with a GitHub release; installers.yml then
+# attaches the installers for macOS, Windows and Linux. feat raises the minor version, a breaking change
+# the major, fix and perf the patch; other types make no release. Nothing is committed back to main.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: main-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      published: ${{ steps.release.outputs.new_release_published }}
+      version: ${{ steps.release.outputs.new_release_version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: release
+        uses: cycjimmy/semantic-release-action@v8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  installers:
+    needs: version
+    if: needs.version.outputs.published == 'true'
+    uses: ./.github/workflows/installers.yml
+    with:
+      ref: v${{ needs.version.outputs.version }}
+      version: ${{ needs.version.outputs.version }}
+      release: true
+    secrets: inherit
+
+  publish:
+    name: Publish to production
+    needs: [version, installers]
+    # Runs after every push to main, also when no new version was released (the build job is then skipped).
+    if: always() && needs.version.result == 'success' && (needs.installers.result == 'success' || needs.installers.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Records a "production" deployment on the repository, linked to the new release, else to the latest one.
+    environment:
+      name: production
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/${{ needs.version.outputs.published == 'true' && format('tag/v{0}', needs.version.outputs.version) || 'latest' }}
+    steps:
+      - name: Summarise the release
+        env:
+          PUBLISHED: ${{ needs.version.outputs.published }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [ "$PUBLISHED" = "true" ]; then
+            echo "### v$VERSION released with downloads for every platform" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### No new version: the commits since the last release make none (docs, ci, chore…)" >> "$GITHUB_STEP_SUMMARY"
+          fi

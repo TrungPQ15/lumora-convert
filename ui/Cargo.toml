@@ -1,0 +1,22 @@
+[package]
+name = "lumora-convert-ui"
+description = "Leptos user interface of the Lumora Convert desktop app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+console_error_panic_hook = "0.1.7"
+convert-types.workspace = true
+js-sys = "0.3.107"
+leptos = { version = "0.8.23", features = ["csr"] }
+serde.workspace = true
+serde-wasm-bindgen = "0.6.5"
+serde_json.workspace = true
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3.107", features = ["Document", "DomRect", "Element", "HtmlElement", "Navigator", "ResizeObserver", "Storage", "Window"] }
