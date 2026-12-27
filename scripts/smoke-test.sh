@@ -3,7 +3,7 @@
 # blank. Unit tests cannot see that: a wrong content security policy, for
 # example, stops the interface from loading and leaves only a white window.
 #
-# Needs xvfb, xdotool and imagemagick (Linux).
+# Needs xvfb, xdotool, x11-utils and imagemagick (Linux).
 # Usage: scripts/smoke-test.sh target/debug/lumora-convert-app [picture.png]
 set -euo pipefail
 
@@ -15,15 +15,20 @@ if [ -z "${SMOKE_TEST_SCREEN:-}" ]; then
 fi
 
 home=$(mktemp -d)
-HOME=$home XDG_DATA_HOME=$home LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 "$app" &
+# No session bus: desktop services that can be started but have no real desktop,
+# such as the portal on a CI machine, would keep the app waiting for an answer.
+DBUS_SESSION_BUS_ADDRESS=disabled: NO_AT_BRIDGE=1 \
+  HOME=$home XDG_DATA_HOME=$home LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 "$app" &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$home" 2>/dev/null || true' EXIT
 
 colours=0
+window=no
 for _ in $(seq 30); do
   sleep 1
   kill -0 "$pid" 2>/dev/null || { echo "the app stopped by itself" >&2; exit 1; }
   xdotool search --onlyvisible --name '^Lumora Convert$' >/dev/null 2>&1 || continue
+  window=yes
   import -window root "$picture"
   colours=$(identify -format %k "$picture")
   # The window draws text, shadows and coloured threads: hundreds of colours.
@@ -32,5 +37,10 @@ for _ in $(seq 30); do
     exit 0
   fi
 done
-echo "the window stayed blank ($colours colours), see $picture" >&2
+if [ "$window" = no ]; then
+  echo "the app is running but its window never appeared; windows on the screen:" >&2
+  xwininfo -root -tree >&2 || true
+else
+  echo "the window stayed blank ($colours colours), see $picture" >&2
+fi
 exit 1
