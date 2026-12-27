@@ -126,10 +126,12 @@ docs/                  Architecture, formats, privacy, rules, extending
 
 ## Support the project
 
+[![Buy me a coffee](docs/buy-me-a-coffee.svg)](https://github.com/sponsors/TrungPQ15?frequency=one-time)
+
 Lumora Convert is free and open source. If it saves you from uploading a private
-document, you can
-[sponsor its development](https://github.com/sponsors/TrungPQ15), star the
-repository or tell someone who needs it.
+document, you can buy me a coffee once,
+[sponsor its development](https://github.com/sponsors/TrungPQ15) every month,
+star the repository or tell someone who needs it.
 
 ## Related
 
