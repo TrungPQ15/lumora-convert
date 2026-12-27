@@ -60,14 +60,24 @@ and exact positions are not, and those results are marked "Simplified layout".
 
 ## Install
 
-Download the installer for your system from the
-[releases page](https://github.com/TrungPQ15/lumora-convert/releases): `.dmg`
-for macOS, `.msi` or `.exe` for Windows, `.AppImage`, `.deb` or `.rpm` for
-Linux.
+No source code or build tools are needed. Download the file for your system from
+the [releases page](https://github.com/TrungPQ15/lumora-convert/releases) and open it:
 
-The installers are not code-signed yet. On macOS, open **System Settings →
-Privacy & Security** after the first try and choose **Open Anyway**; on Windows,
-choose **More info → Run anyway**.
+| Your system                          | File to download                                        |
+| ------------------------------------ | ------------------------------------------------------- |
+| Mac with Apple silicon (M1 or newer) | `Lumora.Convert_<version>_aarch64.dmg`                  |
+| Mac with an Intel processor          | `Lumora.Convert_<version>_x64.dmg`                      |
+| Windows                              | `Lumora.Convert_<version>_x64-setup.exe`, or the `.msi` |
+| Ubuntu 24.04, Debian 13 or newer     | `Lumora.Convert_<version>_amd64.deb`                    |
+| Fedora, openSUSE                     | `Lumora.Convert-<version>-1.x86_64.rpm`                 |
+| Other Linux                          | `Lumora.Convert_<version>_amd64.AppImage`               |
+
+The installers are not signed with a paid developer certificate yet, so the system
+asks once before it opens the app:
+
+- **macOS:** drag the app to **Applications** and open it. Close the message, go to
+  **System Settings → Privacy & Security** and choose **Open Anyway**.
+- **Windows:** choose **More info → Run anyway**.
 
 ## Build from source
 
@@ -116,10 +126,12 @@ docs/                  Architecture, formats, privacy, rules, extending
 
 ## Support the project
 
+[![Buy me a coffee](docs/buy-me-a-coffee.svg)](https://github.com/sponsors/TrungPQ15?frequency=one-time)
+
 Lumora Convert is free and open source. If it saves you from uploading a private
-document, you can
-[sponsor its development](https://github.com/sponsors/TrungPQ15), star the
-repository or tell someone who needs it.
+document, you can buy me a coffee once,
+[sponsor its development](https://github.com/sponsors/TrungPQ15) every month,
+star the repository or tell someone who needs it.
 
 ## Related
 
