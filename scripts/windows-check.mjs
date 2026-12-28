@@ -54,8 +54,8 @@ function install(file) {
   return program;
 }
 
-async function open(program, env = {}) {
-  const app = spawn(program, [], { env: { ...process.env, ...env }, stdio: "ignore" });
+async function open(program) {
+  const app = spawn(program, [], { stdio: "ignore" });
   const title = await until("the window", 30, () => {
     assert(app.exitCode === null, `the app stopped by itself with code ${app.exitCode}`);
     return powershell(`(Get-Process -Id ${app.pid}).MainWindowTitle`);
@@ -183,7 +183,10 @@ console.log(`Installed: ${program}`);
 await close(await open(program));
 console.log("The app opened its window and closed again.");
 
-const app = await open(program, { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` });
+// The environment variable with the same purpose is ignored for programs that run as administrator, as on CI.
+const POLICY = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+execFileSync("reg", ["add", POLICY, "/v", PROGRAM, "/d", `--remote-debugging-port=${PORT}`, "/f"]);
+const app = await open(program);
 try {
   const page = await connect();
   try {
@@ -198,6 +201,7 @@ try {
   await close(app);
 } finally {
   app.kill();
+  execFileSync("reg", ["delete", POLICY, "/v", PROGRAM, "/f"]);
 }
 console.log(`${NAME} works on this computer.`);
 process.exit(0);
