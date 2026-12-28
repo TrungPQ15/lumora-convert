@@ -128,7 +128,7 @@ async function convert(page, files, format, merge = false) {
     page.run((count) => document.querySelectorAll(".icon-button.remove").length === count, files.length),
   );
   await page.run((format) => document.querySelector(`.tab[data-format="${format}"] input`).click(), format);
-  if (merge) await page.run(() => document.querySelector(".check input").click());
+  if (merge) await page.run(() => document.querySelector(".bar .check input").click());
   await until("the button", 5, () =>
     page.run((label) => {
       const button = document.querySelector(".bar-end .button.strong");
