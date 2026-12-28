@@ -60,6 +60,3 @@ jobs:
           path: picture.png
           if-no-files-found: ignore
           retention-days: 14
-      - name: Show the picture (temporary)
-        if: always()
-        run: base64 -w0 picture.png || true

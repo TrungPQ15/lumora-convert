@@ -72,6 +72,53 @@ async function close(app) {
   await until("closing WebView2", 15, () => browsers() === "");
 }
 
+// Answers the file dialog of Windows as a person does: fills in the names and presses the button.
+function answerDialog(app, paths) {
+  powershell(`
+    $ErrorActionPreference = 'Stop'
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $element = [System.Windows.Automation.AutomationElement]
+    $scope = [System.Windows.Automation.TreeScope]
+    function Where-Is($property, $value) { New-Object System.Windows.Automation.PropertyCondition($property, $value) }
+    function Find($from, $where, $condition) {
+      foreach ($try in 1..60) {
+        $found = $from.FindFirst($where, $condition)
+        if ($found) { return $found }
+        Start-Sleep -Milliseconds 250
+      }
+      $seen = $element::RootElement.FindAll($scope::Children, [System.Windows.Automation.Condition]::TrueCondition)
+      throw "not found among: $(($seen | ForEach-Object { "$($_.Current.ProcessId) $($_.Current.ClassName) '$($_.Current.Name)'" }) -join '; ')"
+    }
+    $own = Where-Is $element::ProcessIdProperty ${app.pid}
+    $kind = Where-Is $element::ClassNameProperty '#32770'
+    $dialog = Find $element::RootElement $scope::Children (New-Object System.Windows.Automation.AndCondition($own, $kind))
+    $edit = New-Object System.Windows.Automation.AndCondition((Where-Is $element::AutomationIdProperty '1148'), (Where-Is $element::ClassNameProperty 'Edit'))
+    $field = Find $dialog $scope::Descendants $edit
+    $user32 = Add-Type -PassThru -Name User32 -Namespace Check -MemberDefinition '
+      [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+      public static extern IntPtr SendMessage(IntPtr window, int message, IntPtr number, string text);
+      [DllImport("user32.dll")]
+      public static extern bool PostMessage(IntPtr window, int message, IntPtr number, IntPtr more);
+      [DllImport("user32.dll")]
+      public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
+      [DllImport("user32.dll")]
+      public static extern bool IsWindow(IntPtr window);'
+    $WM_SETTEXT = 0x000C; $BM_CLICK = 0x00F5; $OK = 1
+    $box = [IntPtr]$dialog.Current.NativeWindowHandle
+    $name = [IntPtr]$field.Current.NativeWindowHandle
+    # The dialog overwrites the names when it is still filling itself in, so try until it closes.
+    foreach ($try in 1..10) {
+      [void]$user32::SendMessage($name, $WM_SETTEXT, 0, '${paths.map((path) => `"${path}"`).join(" ")}')
+      [void]$user32::PostMessage($user32::GetDlgItem($box, $OK), $BM_CLICK, 0, 0)
+      Start-Sleep -Seconds 1
+      if (-not $user32::IsWindow($box)) { exit 0 }
+    }
+    $parts = $dialog.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    throw "the dialog stays open: $(($parts | ForEach-Object { "$($_.Current.AutomationId) $($_.Current.ClassName) '$($_.Current.Name)'" }) -join '; ')"
+  `);
+}
+
+
 async function connect() {
   const target = await until("the page", 30, async () => {
     const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
@@ -117,13 +164,10 @@ async function connect() {
 
 const text = (page) => page.run(() => document.body.innerText);
 
-// Adds files, picks a format, presses the button and waits for the result. The files arrive through the event
-// that Tauri sends for a drop, because the file dialog of Windows cannot be driven from here.
-async function convert(page, files, format, merge = false) {
-  await page.run(
-    (paths) => window.__TAURI__.event.emitTo("main", "tauri://drag-drop", { paths, position: { x: 200, y: 300 } }),
-    files,
-  );
+// Adds files, picks a format, presses the button and waits for the result.
+async function convert(app, page, files, format, merge = false) {
+  await page.run(() => document.querySelector(".invitation .button").click());
+  answerDialog(app, files);
   await until("the list of files", 15, () =>
     page.run((count) => document.querySelectorAll(".icon-button.remove").length === count, files.length),
   );
@@ -149,7 +193,7 @@ async function convert(page, files, format, merge = false) {
 const startsWith = (file, magic) => assert.equal(readFileSync(file).subarray(0, magic.length).toString("latin1"), magic, file);
 const digest = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
-async function use(page) {
+async function use(app, page) {
   // Spaces and Vietnamese letters, as in real file names.
   const folder = join(mkdtempSync(join(tmpdir(), "check-")), "Tài liệu của tôi");
   mkdirSync(folder);
@@ -159,18 +203,18 @@ async function use(page) {
   writeFileSync(file("Trang web.html"), "<h1>Xin chào</h1><p>Một trang web.</p>");
   copyFileSync("src-tauri/icons/128x128.png", file("Ảnh hoá đơn.png"));
 
-  assert.equal(await convert(page, [file("Báo cáo quý III.md")], "docx"), "1 saved");
+  assert.equal(await convert(app, page, [file("Báo cáo quý III.md")], "docx"), "1 saved");
   startsWith(file("Báo cáo quý III.docx"), "PK");
   console.log("Markdown became a Word file.");
 
   const names = ["Báo cáo quý III.docx", "Đơn hàng.csv", "Trang web.html", "Ảnh hoá đơn.png"];
   const originals = names.map(file);
   const before = originals.map(digest);
-  assert.equal(await convert(page, originals, "pdf"), "4 saved");
+  assert.equal(await convert(app, page, originals, "pdf"), "4 saved");
   for (const name of names) startsWith(file(name.replace(/\.\w+$/, ".pdf")), "%PDF-");
   console.log("Word, CSV, a web page and a picture became four PDF files.");
 
-  const merged = await convert(page, originals, "pdf", true);
+  const merged = await convert(app, page, originals, "pdf", true);
   startsWith(file(merged.replace("All in ", "")), "%PDF-");
   assert.deepEqual(originals.map(digest), before, "an original file changed");
   console.log(`The same files were merged into ${merged.replace("All in ", "")}; the originals did not change.`);
@@ -193,7 +237,7 @@ try {
     // A wrong content security policy leaves an empty page in a normal window.
     await until("the interface", 30, async () => (await text(page)).includes("Drop files here"));
     console.log("The interface is shown.");
-    await use(page);
+    await use(app, page);
   } catch (error) {
     await page.photograph(picture);
     throw error;
