@@ -36,6 +36,15 @@ async function until(what, seconds, check) {
   throw new Error(`${what}: not within ${seconds} seconds (last answer: ${last})`);
 }
 
+const powershell = (command) =>
+  execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
+
+// The WebView2 processes of the app, with the arguments they were started with.
+const browsers = () =>
+  powershell(
+    `Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | ForEach-Object { $_.CommandLine } | Where-Object { $_ -like '*com.lumora*' }`,
+  );
+
 function install(file) {
   if (file.toLowerCase().endsWith(".msi")) execFileSync("msiexec", ["/i", file, "/qn", "/norestart"]);
   else execFileSync(file, ["/S"]);
@@ -49,8 +58,7 @@ async function open(program, env = {}) {
   const app = spawn(program, [], { env: { ...process.env, ...env }, stdio: "ignore" });
   const title = await until("the window", 30, () => {
     assert(app.exitCode === null, `the app stopped by itself with code ${app.exitCode}`);
-    const command = `(Get-Process -Id ${app.pid}).MainWindowTitle`;
-    return execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
+    return powershell(`(Get-Process -Id ${app.pid}).MainWindowTitle`);
   });
   assert.equal(title, NAME);
   return app;
@@ -60,12 +68,17 @@ async function open(program, env = {}) {
 async function close(app) {
   execFileSync("taskkill", ["/PID", String(app.pid)]);
   await until("closing the window", 15, () => app.exitCode !== null);
+  // A new window with other arguments cannot join a WebView2 that is still closing.
+  await until("closing WebView2", 15, () => browsers() === "");
 }
 
 async function connect() {
   const target = await until("the page", 30, async () => {
     const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
     return targets.find((target) => target.type === "page");
+  }).catch((error) => {
+    console.log(`WebView2 runs as:\n${browsers()}`);
+    throw error;
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((done, fail) => Object.assign(socket, { onopen: done, onerror: fail }));
