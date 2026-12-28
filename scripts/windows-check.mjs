@@ -1,0 +1,190 @@
+// Installs the app on Windows from the file people download, opens it, uses it and fails when something does
+// not work. The other tests run the code; this one runs the installer.
+//
+// WebView2 is told to listen on a local port, so the script can read the page and press its buttons.
+//
+// Usage: node scripts/windows-check.mjs setup.exe|package.msi [picture.png]
+
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const NAME = "Lumora Convert";
+const PROGRAM = "lumora-convert-app.exe";
+const PORT = 9222;
+
+const [installer, picture = "windows-check.png"] = process.argv.slice(2);
+assert(installer, "give the path of the installer");
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function until(what, seconds, check) {
+  const end = Date.now() + seconds * 1000;
+  let last;
+  while (Date.now() < end) {
+    try {
+      last = await check();
+      if (last) return last;
+    } catch (error) {
+      last = error.message;
+    }
+    await sleep(250);
+  }
+  throw new Error(`${what}: not within ${seconds} seconds (last answer: ${last})`);
+}
+
+function install(file) {
+  if (file.toLowerCase().endsWith(".msi")) execFileSync("msiexec", ["/i", file, "/qn", "/norestart"]);
+  else execFileSync(file, ["/S"]);
+  const places = [process.env.LOCALAPPDATA, process.env.ProgramFiles].map((root) => join(root, NAME, PROGRAM));
+  const program = places.find(existsSync);
+  assert(program, `installed, but not in ${places.join(" or ")}`);
+  return program;
+}
+
+async function open(program, env = {}) {
+  const app = spawn(program, [], { env: { ...process.env, ...env }, stdio: "ignore" });
+  const title = await until("the window", 30, () => {
+    assert(app.exitCode === null, `the app stopped by itself with code ${app.exitCode}`);
+    const command = `(Get-Process -Id ${app.pid}).MainWindowTitle`;
+    return execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
+  });
+  assert.equal(title, NAME);
+  return app;
+}
+
+// Asks the window to close, as its close button does.
+async function close(app) {
+  execFileSync("taskkill", ["/PID", String(app.pid)]);
+  await until("closing the window", 15, () => app.exitCode !== null);
+}
+
+async function connect() {
+  const target = await until("the page", 30, async () => {
+    const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+    return targets.find((target) => target.type === "page");
+  });
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((done, fail) => Object.assign(socket, { onopen: done, onerror: fail }));
+  const waiting = new Map();
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    waiting.get(message.id)?.(message);
+    waiting.delete(message.id);
+  };
+  let id = 0;
+  const send = async (method, params = {}) => {
+    const answer = await new Promise((done) => {
+      waiting.set(++id, done);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    assert(!answer.error, answer.error?.message);
+    return answer.result;
+  };
+  return {
+    // Runs a function inside the page.
+    async run(code, ...args) {
+      const expression = `(${code})(...${JSON.stringify(args)})`;
+      const { result, exceptionDetails } = await send("Runtime.evaluate", {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      assert(!exceptionDetails, exceptionDetails?.exception?.description ?? JSON.stringify(result?.value));
+      return result.value;
+    },
+    async photograph(file) {
+      writeFileSync(file, Buffer.from((await send("Page.captureScreenshot")).data, "base64"));
+    },
+  };
+}
+
+const text = (page) => page.run(() => document.body.innerText);
+
+// Adds files, picks a format, presses the button and waits for the result. The files arrive through the event
+// that Tauri sends for a drop, because the file dialog of Windows cannot be driven from here.
+async function convert(page, files, format, merge = false) {
+  await page.run(
+    (paths) => window.__TAURI__.event.emitTo("main", "tauri://drag-drop", { paths, position: { x: 200, y: 300 } }),
+    files,
+  );
+  await until("the list of files", 15, () =>
+    page.run((count) => document.querySelectorAll(".icon-button.remove").length === count, files.length),
+  );
+  await page.run((format) => document.querySelector(`.tab[data-format="${format}"] input`).click(), format);
+  if (merge) await page.run(() => document.querySelector(".check input").click());
+  await until("the button", 5, () =>
+    page.run((label) => {
+      const button = document.querySelector(".bar-end .button.strong");
+      if (!button.textContent.trim().startsWith(label) || button.disabled) return false;
+      button.click();
+      return true;
+    }, merge ? "Merge" : "Convert"),
+  );
+  const result = await until("the result", 60, () =>
+    page.run(() => /saved|failed|All in/.test(document.querySelector(".page-foot").innerText) && document.querySelector(".page-foot").innerText),
+  );
+  assert(!result.includes("failed"), `${result}\n${await text(page)}`);
+  await page.photograph(picture);
+  await page.run(() => [...document.querySelectorAll(".bar-end .button")].find((b) => b.textContent.trim() === "Start over").click());
+  return result;
+}
+
+const startsWith = (file, magic) => assert.equal(readFileSync(file).subarray(0, magic.length).toString("latin1"), magic, file);
+const digest = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+
+async function use(page) {
+  // Spaces and Vietnamese letters, as in real file names.
+  const folder = join(mkdtempSync(join(tmpdir(), "check-")), "Tài liệu của tôi");
+  mkdirSync(folder);
+  const file = (name) => join(folder, name);
+  writeFileSync(file("Báo cáo quý III.md"), "# Báo cáo\n\nDoanh thu tăng **12%**.\n\n| Tháng | Đơn |\n| --- | --- |\n| 9 | 120 |\n");
+  writeFileSync(file("Đơn hàng.csv"), "Mã,Khách,Tiền\n1,Lan,120000\n2,Minh,95000\n");
+  writeFileSync(file("Trang web.html"), "<h1>Xin chào</h1><p>Một trang web.</p>");
+  copyFileSync("src-tauri/icons/128x128.png", file("Ảnh hoá đơn.png"));
+
+  assert.equal(await convert(page, [file("Báo cáo quý III.md")], "docx"), "1 saved");
+  startsWith(file("Báo cáo quý III.docx"), "PK");
+  console.log("Markdown became a Word file.");
+
+  const names = ["Báo cáo quý III.docx", "Đơn hàng.csv", "Trang web.html", "Ảnh hoá đơn.png"];
+  const originals = names.map(file);
+  const before = originals.map(digest);
+  assert.equal(await convert(page, originals, "pdf"), "4 saved");
+  for (const name of names) startsWith(file(name.replace(/\.\w+$/, ".pdf")), "%PDF-");
+  console.log("Word, CSV, a web page and a picture became four PDF files.");
+
+  const merged = await convert(page, originals, "pdf", true);
+  startsWith(file(merged.replace("All in ", "")), "%PDF-");
+  assert.deepEqual(originals.map(digest), before, "an original file changed");
+  console.log(`The same files were merged into ${merged.replace("All in ", "")}; the originals did not change.`);
+}
+
+const program = install(resolve(installer));
+console.log(`Installed: ${program}`);
+
+// First exactly as a user opens it.
+await close(await open(program));
+console.log("The app opened its window and closed again.");
+
+const app = await open(program, { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` });
+try {
+  const page = await connect();
+  try {
+    // A wrong content security policy leaves an empty page in a normal window.
+    await until("the interface", 30, async () => (await text(page)).includes("Drop files here"));
+    console.log("The interface is shown.");
+    await use(page);
+  } catch (error) {
+    await page.photograph(picture);
+    throw error;
+  }
+  await close(app);
+} finally {
+  app.kill();
+}
+console.log(`${NAME} works on this computer.`);
+process.exit(0);
