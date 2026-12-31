@@ -340,6 +340,14 @@ impl Desk {
         });
     }
 
+    pub fn sponsor(self) {
+        spawn_local(async move {
+            if let Err(error) = api::open_sponsor_page().await {
+                self.notice.set(Some(Notice::App(error)));
+            }
+        });
+    }
+
     pub fn reveal(self, path: String) {
         spawn_local(async move {
             if let Err(error) = api::reveal_result(&path).await {

@@ -48,6 +48,8 @@
   "options.office": "使用 LibreOffice",
   "options.office_found": "保留 Word、Excel 和 PowerPoint 文件的原始版式，并可打开 DOC、ODT、RTF、PPT 和 ODP。",
   "options.office_missing": "未安装。安装 LibreOffice 后，Office 文件可保留原始版式，并可打开 DOC、ODT、RTF、PPT 和 ODP。安装后请重新启动本应用。",
+  "support.action": "支持本项目",
+  "support.hint": "Lumora Convert 完全免费。此按钮会在浏览器中打开 GitHub 上的赞助页面，应用本身始终离线。",
   "notice.merge_failed": "未合并任何内容。{reason}",
   "notice.close": "关闭",
   "error.with_detail": "{summary}（{detail}）",
@@ -70,5 +72,6 @@
   "error.not_found": "文件已不存在",
   "error.dialog": "无法打开文件选择窗口",
   "error.opener": "无法打开文件",
+  "error.browser": "无法打开浏览器",
   "error.unexpected": "出现问题"
 }
