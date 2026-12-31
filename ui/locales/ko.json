@@ -48,6 +48,8 @@
   "options.office": "LibreOffice 사용",
   "options.office_found": "Word, Excel, PowerPoint 파일의 원래 레이아웃을 유지하고 DOC, ODT, RTF, PPT, ODP도 엽니다.",
   "options.office_missing": "설치되어 있지 않습니다. LibreOffice가 있으면 Office 파일의 원래 레이아웃을 유지하고 DOC, ODT, RTF, PPT, ODP도 열 수 있습니다. 설치한 뒤 앱을 다시 시작하세요.",
+  "support.action": "프로젝트 후원하기",
+  "support.hint": "Lumora Convert는 무료입니다. 브라우저에서 GitHub 후원 페이지를 엽니다. 앱 자체는 계속 오프라인입니다.",
   "notice.merge_failed": "병합하지 않았습니다. {reason}",
   "notice.close": "닫기",
   "error.with_detail": "{summary} ({detail})",
@@ -70,5 +72,6 @@
   "error.not_found": "파일이 더 이상 없습니다",
   "error.dialog": "파일 선택 창을 열 수 없습니다",
   "error.opener": "파일을 열 수 없습니다",
+  "error.browser": "브라우저를 열 수 없습니다",
   "error.unexpected": "문제가 발생했습니다"
 }

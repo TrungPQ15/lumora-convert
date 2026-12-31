@@ -161,6 +161,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .setting { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 0.4rem; }
 .setting legend, .setting .check span { font-weight: 600; padding: 0; }
 .setting legend { margin-bottom: 0.4rem; }
+.setting.support { justify-items: start; padding-top: 1.1rem; border-top: 1px solid var(--border); }
 .choices { display: flex; gap: 1.25rem; }
 .choice { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 .choice input { margin: 0; }

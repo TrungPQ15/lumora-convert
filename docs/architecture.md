@@ -59,10 +59,11 @@ Decisions worth knowing:
 ## Shell (`src-tauri`)
 
 `commands.rs` exposes the engine: `capabilities`, `inspect`, `pick_files`,
-`pick_folder`, `convert`, `cancel`, `open_result` and `reveal_result`. Only one
-batch runs at a time. The app opens only files that it made since it started, so
-the interface cannot be used to open anything else. Closing the window stops the
-batch first, so no half-written file or LibreOffice process stays behind.
+`pick_folder`, `convert`, `cancel`, `open_result`, `reveal_result` and
+`open_sponsor_page`. Only one batch runs at a time. The app opens only files that
+it made since it started, and one fixed web page, so the interface cannot be used
+to open anything else. Closing the window stops the batch first, so no
+half-written file or LibreOffice process stays behind.
 
 ## Interface (`ui`)
 

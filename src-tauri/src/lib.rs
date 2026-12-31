@@ -32,6 +32,7 @@ pub fn run() {
             commands::cancel,
             commands::open_result,
             commands::reveal_result,
+            commands::open_sponsor_page,
         ])
         .run(tauri::generate_context!())
         .expect("Lumora Convert failed to start");
