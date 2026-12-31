@@ -48,6 +48,8 @@
   "options.office": "Dùng LibreOffice",
   "options.office_found": "Giữ nguyên bố cục của file Word, Excel, PowerPoint và mở được DOC, ODT, RTF, PPT, ODP.",
   "options.office_missing": "Chưa cài. Khi có LibreOffice, file Office giữ nguyên bố cục và mở được DOC, ODT, RTF, PPT, ODP. Cài xong hãy mở lại ứng dụng.",
+  "support.action": "Ủng hộ dự án",
+  "support.hint": "Lumora Convert miễn phí. Nút này mở trang ủng hộ trên GitHub bằng trình duyệt của bạn. Ứng dụng vẫn không kết nối mạng.",
   "notice.merge_failed": "Chưa gộp gì cả. {reason}",
   "notice.close": "Đóng",
   "error.with_detail": "{summary} ({detail})",
@@ -70,5 +72,6 @@
   "error.not_found": "File không còn ở đó nữa",
   "error.dialog": "Không mở được cửa sổ chọn file",
   "error.opener": "Không mở được file",
+  "error.browser": "Không mở được trình duyệt",
   "error.unexpected": "Đã có lỗi xảy ra"
 }

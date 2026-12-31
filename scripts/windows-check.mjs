@@ -45,6 +45,10 @@ const browsers = () =>
     `Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | ForEach-Object { $_.CommandLine } | Where-Object { $_ -like '*com.lumora*' }`,
   );
 
+// Reads the command lines of the browser that people use, not of the web view inside the app.
+const visited = () =>
+  powershell(`Get-CimInstance Win32_Process -Filter "name='msedge.exe'" | ForEach-Object { $_.CommandLine }`);
+
 function install(file) {
   if (file.toLowerCase().endsWith(".msi")) execFileSync("msiexec", ["/i", file, "/qn", "/norestart"]);
   else execFileSync(file, ["/S"]);
@@ -218,6 +222,11 @@ async function use(app, page) {
   startsWith(file(merged.replace("All in ", "")), "%PDF-");
   assert.deepEqual(originals.map(digest), before, "an original file changed");
   console.log(`The same files were merged into ${merged.replace("All in ", "")}; the originals did not change.`);
+
+  await page.run(() => document.querySelector(".menu summary").click());
+  await page.run(() => document.querySelector(".support .button").click());
+  await until("the sponsor page in the browser", 30, () => visited().includes("https://github.com/sponsors/TrungPQ15"));
+  console.log("The support button opened the sponsor page in the browser.");
 }
 
 const program = install(resolve(installer));
