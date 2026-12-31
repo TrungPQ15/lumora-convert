@@ -157,6 +157,13 @@ fn OptionsMenu() -> impl IntoView {
                         }}
                     </p>
                 </div>
+                <div class="setting support">
+                    <button class="button" aria-describedby="support-hint" on:click=move |_| desk.sponsor()>
+                        <Svg icon=Icon::Heart size=16 />
+                        {move || i18n.t("support.action")}
+                    </button>
+                    <p class="hint" id="support-hint">{move || i18n.t("support.hint")}</p>
+                </div>
             </div>
         </details>
     }

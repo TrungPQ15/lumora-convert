@@ -219,6 +219,16 @@ pub async fn reveal_result(session: State<'_, Session>, path: String) -> Command
     tauri_plugin_opener::reveal_item_in_dir(&path).map_err(|e| CommandError::new("opener", e))
 }
 
+/// The only web page the app can open. It is fixed here, so the interface cannot ask for another address.
+const SPONSOR_PAGE: &str = "https://github.com/sponsors/TrungPQ15";
+
+/// Open the sponsor page in the browser. The app hands over the address and sends nothing itself.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn open_sponsor_page() -> CommandResult<()> {
+    tauri_plugin_opener::open_url(SPONSOR_PAGE, None::<&str>)
+        .map_err(|e| CommandError::new("browser", e))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

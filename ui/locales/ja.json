@@ -48,6 +48,8 @@
   "options.office": "LibreOffice を使う",
   "options.office_found": "Word、Excel、PowerPoint の元のレイアウトを保ち、DOC、ODT、RTF、PPT、ODP も開けます。",
   "options.office_missing": "インストールされていません。LibreOffice があると、Office ファイルの元のレイアウトを保ち、DOC、ODT、RTF、PPT、ODP も開けます。インストール後にこのアプリを再起動してください。",
+  "support.action": "プロジェクトを支援",
+  "support.hint": "Lumora Convert は無料です。ブラウザーで GitHub の支援ページを開きます。アプリ自体はオフラインのままです。",
   "notice.merge_failed": "何も結合されませんでした。{reason}",
   "notice.close": "閉じる",
   "error.with_detail": "{summary}（{detail}）",
@@ -70,5 +72,6 @@
   "error.not_found": "ファイルが見つかりません",
   "error.dialog": "ファイル選択画面を開けませんでした",
   "error.opener": "ファイルを開けませんでした",
+  "error.browser": "ブラウザーを開けませんでした",
   "error.unexpected": "問題が発生しました"
 }

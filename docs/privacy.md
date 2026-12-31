@@ -49,5 +49,8 @@ computer (`127.0.0.1`, port 631) which printers there are.
   without it.
 - **Links inside documents** are copied to the result. The app never opens them,
   but a PDF reader may when you click one.
+- **Support the project**, under **Options**, opens the sponsor page on GitHub in
+  your browser when you press it. The app gives the address to your system and
+  opens no connection itself. It is the only web page the app can open.
 - **Cloud folders.** If you save into a folder that OneDrive, iCloud or a similar
   service copies, that service uploads the result.

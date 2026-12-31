@@ -140,6 +140,11 @@ pub async fn reveal_result(path: &str) -> ApiResult<()> {
     call("reveal_result", &PathArg { path }).await
 }
 
+/// Open the sponsor page in the browser.
+pub async fn open_sponsor_page() -> ApiResult<()> {
+    call("open_sponsor_page", &NoArgs {}).await
+}
+
 /// Files dragged over the window, with the place in CSS pixels.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Drag {

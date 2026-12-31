@@ -48,6 +48,8 @@
   "options.office": "Use LibreOffice",
   "options.office_found": "Keeps the original layout of Word, Excel and PowerPoint files, and opens DOC, ODT, RTF, PPT and ODP.",
   "options.office_missing": "Not installed. With LibreOffice, Office files keep their original layout and DOC, ODT, RTF, PPT and ODP can be opened. Restart this app after installing it.",
+  "support.action": "Support the project",
+  "support.hint": "Lumora Convert is free. This opens its sponsor page on GitHub in your browser. The app itself stays offline.",
   "notice.merge_failed": "Nothing was merged. {reason}",
   "notice.close": "Dismiss",
   "error.with_detail": "{summary} ({detail})",
@@ -70,5 +72,6 @@
   "error.not_found": "The file is no longer there",
   "error.dialog": "The file picker did not open",
   "error.opener": "The file could not be opened",
+  "error.browser": "Your browser could not be opened",
   "error.unexpected": "Something went wrong"
 }
